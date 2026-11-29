@@ -30,6 +30,7 @@ public static class MiscFlagHooks
         On.Watcher.FireSprite.ShortCutColor += FireSprite_ShortCutColor;
         On.Watcher.FireSprite.Update += FireSprite_Update;
         On.Watcher.FireSpriteGraphics.ApplyPalette += FireSpriteGraphics_ApplyPalette;
+        On.Watcher.FireSpriteGraphics.DrawSprites += FireSpriteGraphics_DrawSprites;
         On.CreatureSymbol.SymbolDataFromCreature += CreatureSymbol_SymbolDataFromCreature;
         On.IconSymbol.Draw += IconSymbol_Draw;
     }
@@ -161,7 +162,7 @@ public static class MiscFlagHooks
         if (!RegionCWT.TryGetCustomRegionParams(rCam.room?.abstractRoom?.world?.region, out var customRegionParams)) return;
 
         if (self?.owner is BoxWorm box && box?.abstractCreature != null && box.abstractCreature.superSizeMe)
-        {   
+        {
             Color color = Color.Lerp(palette.blackColor + palette.skyColor * 0.3f, customRegionParams.FireBoxWormColor, 0.25f);
             Color b = customRegionParams.FireBoxWormColor * 0.1f;
 
@@ -269,6 +270,33 @@ public static class MiscFlagHooks
         if (!RegionCWT.TryGetCustomRegionParams(self?.abstractCreature?.world.region, out var customRegionParams)) return;
         if (self.abstractCreature.superSizeMe) self.lightSource.color = customRegionParams.FireBoxWormColor;
     }
+    
+    private static void FireSpriteGraphics_DrawSprites(On.Watcher.FireSpriteGraphics.orig_DrawSprites orig, FireSpriteGraphics self, RoomCamera.SpriteLeaser sLeaser, RoomCamera rCam, float timeStacker, Vector2 camPos)
+    {
+        orig(self, sLeaser, rCam, timeStacker, camPos);
+        if (self?.owner is not FireSprite fireSprite) return;
+        if (!fireSprite.abstractCreature.superSizeMe) return;
+
+        if (!Custom.rainWorld.Shaders.TryGetValue("AltFireSpriteBody", out FShader bodyShader)) return;
+        if (!Custom.rainWorld.Shaders.TryGetValue("AltFireSpriteWing", out FShader wingShader)) return;
+
+        for (int m = 0; m < sLeaser.sprites.Length; m++)
+        {
+            FSprite sprite = sLeaser.sprites[m];
+            if (sprite != null)
+            {
+                if (m == 0 && sprite.shader != bodyShader)
+                {
+                    sprite.shader = bodyShader;
+                }
+                else if (sprite is TriangleMesh && sprite.shader != wingShader)
+                {
+                    sprite.shader = wingShader;
+                }
+            }
+        }
+    }
+    
     private static void FireSpriteGraphics_ApplyPalette(On.Watcher.FireSpriteGraphics.orig_ApplyPalette orig, FireSpriteGraphics self, RoomCamera.SpriteLeaser sLeaser, RoomCamera rCam, RoomPalette palette)
     {
         orig(self, sLeaser, rCam, palette);
@@ -279,21 +307,6 @@ public static class MiscFlagHooks
         {
             customRegionParams.altBoxWormBodyUniforms.SetColors(customRegionParams.FireBoxWormColor);
             customRegionParams.altBoxWormBodyUniforms.PushGlobals();
-            for (int m = 0; m < sLeaser.sprites.Length; m++)
-            {
-                FSprite sprite = sLeaser.sprites[m];
-                if (sprite != null)
-                {
-                    if (m == 0)
-                    {
-                        sprite.shader = Custom.rainWorld.Shaders["AltFireSpriteBody"];
-                    }
-                    else if (sprite is TriangleMesh)
-                    {
-                        sprite.shader = Custom.rainWorld.Shaders["AltFireSpriteWing"];
-                    }
-                }
-            }
         }
     }
     public static IconSymbol.IconSymbolData CreatureSymbol_SymbolDataFromCreature(On.CreatureSymbol.orig_SymbolDataFromCreature orig, AbstractCreature creature)

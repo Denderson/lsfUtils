@@ -494,17 +494,6 @@ public class Plugin : BaseUnityPlugin
         rainWorld.Shaders[shaderKey] = FShader.CreateShader(shaderKey, unityShader);
     }
 
-    private static void RegisterShader(RainWorld rainWorld, AssetBundle bundle, string assetPath, string shaderKey, string keyword)
-    {
-        Shader unityShader = bundle.LoadAsset<Shader>(assetPath);
-        if (unityShader == null)
-        {
-            Log.LogMessage($"Shader at {assetPath} not found in bundle!");
-            return;
-        }
-        rainWorld.Shaders[shaderKey] = FShader.CreateShader(shaderKey, unityShader, new string[1] { keyword });
-    }
-
     public void OnDisable()
     {
         if (!isInit) return;
