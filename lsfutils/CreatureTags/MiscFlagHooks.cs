@@ -29,7 +29,7 @@ public static class MiscFlagHooks
         On.Watcher.FireSprite.Explosion += FireSprite_Explosion;
         On.Watcher.FireSprite.ShortCutColor += FireSprite_ShortCutColor;
         On.Watcher.FireSprite.Update += FireSprite_Update;
-        On.Watcher.FireSpriteGraphics.ApplyPalette += FireSpriteGraphics_InitiateSprites;
+        On.Watcher.FireSpriteGraphics.ApplyPalette += FireSpriteGraphics_ApplyPalette;
         On.CreatureSymbol.SymbolDataFromCreature += CreatureSymbol_SymbolDataFromCreature;
         On.IconSymbol.Draw += IconSymbol_Draw;
     }
@@ -269,21 +269,29 @@ public static class MiscFlagHooks
         if (!RegionCWT.TryGetCustomRegionParams(self?.abstractCreature?.world.region, out var customRegionParams)) return;
         if (self.abstractCreature.superSizeMe) self.lightSource.color = customRegionParams.FireBoxWormColor;
     }
-    private static void FireSpriteGraphics_InitiateSprites(On.Watcher.FireSpriteGraphics.orig_ApplyPalette orig, FireSpriteGraphics self, RoomCamera.SpriteLeaser sLeaser, RoomCamera rCam, RoomPalette palette)
+    private static void FireSpriteGraphics_ApplyPalette(On.Watcher.FireSpriteGraphics.orig_ApplyPalette orig, FireSpriteGraphics self, RoomCamera.SpriteLeaser sLeaser, RoomCamera rCam, RoomPalette palette)
     {
         orig(self, sLeaser, rCam, palette);
-        if ((self.owner as FireSprite).abstractCreature.superSizeMe && RegionCWT.TryGetCustomRegionParams((self.owner as FireSprite).abstractCreature.world.region, out var customRegionParams))
+        if (self?.owner is not FireSprite fireSprite) return;
+        if (!fireSprite.abstractCreature.superSizeMe) return;
+
+        if (RegionCWT.TryGetCustomRegionParams(fireSprite.abstractCreature.world.region, out var customRegionParams))
         {
-            for (int m = 0; m > sLeaser.sprites.Length; m++)
+            customRegionParams.altBoxWormBodyUniforms.SetColors(customRegionParams.FireBoxWormColor);
+            customRegionParams.altBoxWormBodyUniforms.PushGlobals();
+            for (int m = 0; m < sLeaser.sprites.Length; m++)
             {
-                sLeaser.sprites[m].color = customRegionParams.FireBoxWormColor;
-                if (m == 0)
+                FSprite sprite = sLeaser.sprites[m];
+                if (sprite != null)
                 {
-                    sLeaser.sprites[m].shader = Custom.rainWorld.Shaders["AltFireSpriteBody"];
-                }
-                else if (sLeaser.sprites[m] is TriangleMesh)
-                {
-                    sLeaser.sprites[m].shader = Custom.rainWorld.Shaders["AltFireSpriteWing"];
+                    if (m == 0)
+                    {
+                        sprite.shader = Custom.rainWorld.Shaders["AltFireSpriteBody"];
+                    }
+                    else if (sprite is TriangleMesh)
+                    {
+                        sprite.shader = Custom.rainWorld.Shaders["AltFireSpriteWing"];
+                    }
                 }
             }
         }
