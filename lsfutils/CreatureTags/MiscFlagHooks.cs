@@ -2,6 +2,7 @@
 using lsfUtils.CWTs;
 using lsfUtils.DevtoolsObjects.ConditionalFilter;
 using lsfUtils.Items.Spears.TorchSpears;
+using lsfUtils.RegionParams;
 using RWCustom;
 using System;
 using System.Collections.Generic;
@@ -33,6 +34,7 @@ public static class MiscFlagHooks
         On.Watcher.FireSpriteGraphics.DrawSprites += FireSpriteGraphics_DrawSprites;
         On.CreatureSymbol.SymbolDataFromCreature += CreatureSymbol_SymbolDataFromCreature;
         On.IconSymbol.Draw += IconSymbol_Draw;
+        On.Watcher.BoxWormGraphics.AddToContainer += BoxWormGraphics_AddToContainer;
     }
 
     public static bool AbstractCreature_IsVoided(On.AbstractCreature.orig_IsVoided orig, AbstractCreature self)
@@ -186,6 +188,10 @@ public static class MiscFlagHooks
             int num3 = self.data.numberOfBodyBlobs + self.data.numberOfLarvaHolders * 2 + self.data.maxNumberOfLarva;
             sLeaser.sprites[num3].color = color;
             sLeaser.sprites[num3 + 1].color = color;
+
+            customRegionParams.altBoxWormBodyUniforms.SetColors(customRegionParams.FireBoxWormColor);
+            customRegionParams.altBoxWormBodyUniforms.PushGlobals();
+
         }
     }
     private static Color BoxWorm_ShortCutColor(On.Watcher.BoxWorm.orig_ShortCutColor orig, BoxWorm self)
@@ -296,7 +302,54 @@ public static class MiscFlagHooks
             }
         }
     }
-    
+
+    private static void BoxWormGraphics_AddToContainer(On.Watcher.BoxWormGraphics.orig_AddToContainer orig, BoxWormGraphics self, RoomCamera.SpriteLeaser sLeaser, RoomCamera rCam, FContainer newContatiner)
+    {
+        if (self?.owner is BoxWorm box && box?.abstractCreature != null && box.abstractCreature.superSizeMe && self.data != null && sLeaser?.sprites != null)
+        {
+            var shaders = Custom.rainWorld.Shaders;
+            if (!shaders.TryGetValue("AltBoxWormBody", out FShader bodyShader)) return;
+            if (!shaders.TryGetValue("AltBoxWormLarvaHolder", out FShader holderShader)) return;
+            if (!shaders.TryGetValue("AltBoxWormFakeLarva", out FShader larvaShader)) return;
+            if (!shaders.TryGetValue("AltBoxWormBox", out FShader boxShader)) return;
+            if (!shaders.TryGetValue("AltBoxWormOpenBox", out FShader openBoxShader)) return;
+
+            int bodyEnd = self.data.numberOfBodyBlobs;
+            int holderEnd = bodyEnd + self.data.numberOfLarvaHolders;
+            int jaggedEnd = holderEnd + self.data.numberOfLarvaHolders;
+            int larvaEnd = jaggedEnd + self.data.maxNumberOfLarva;
+
+            for (int i = 0; i < sLeaser.sprites.Length && i <= larvaEnd + 1; i++)
+            {
+                FSprite sprite = sLeaser.sprites[i];
+                if (sprite != null)
+                {
+                    if (i < bodyEnd)
+                    {
+                        sprite.shader = bodyShader;
+                    }
+                    else if (i < holderEnd)
+                    {
+                        sprite.shader = holderShader;
+                    }
+                    else if (i < larvaEnd)
+                    {
+                        sprite.shader = larvaShader;
+                    }
+                    else if (i == larvaEnd)
+                    {
+                        sprite.shader = boxShader;
+                    }
+                    else if (i == larvaEnd + 1)
+                    {
+                        sprite.shader = openBoxShader;
+                    }
+                }
+            }
+        }
+        orig(self, sLeaser, rCam, newContatiner);
+    }
+
     private static void FireSpriteGraphics_ApplyPalette(On.Watcher.FireSpriteGraphics.orig_ApplyPalette orig, FireSpriteGraphics self, RoomCamera.SpriteLeaser sLeaser, RoomCamera rCam, RoomPalette palette)
     {
         orig(self, sLeaser, rCam, palette);

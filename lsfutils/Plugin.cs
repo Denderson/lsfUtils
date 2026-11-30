@@ -431,7 +431,8 @@ public class Plugin : BaseUnityPlugin
         AssetBundle bundle = AssetBundle.LoadFromFile(bundlePath);
         if (bundle != null)
         {
-            Log.LogMessage("Bundle loaded. Assets inside: " + string.Join(", ", bundle.GetAllAssetNames()));
+            Log.LogMessage("Loaded shaders: " + string.Join(", ", bundle.GetAllAssetNames()));
+
             RegisterShader(self, bundle, "Assets/Shaders/RippleSpawnBodyGreen.shader", "RippleSpawnBodyGreen");
             RegisterShader(self, bundle, "Assets/Shaders/RippleGlowGreen.shader", "RippleGlowGreen");
             RegisterShader(self, bundle, "Assets/Shaders/SeerHalo.shader", "SeerHalo");
@@ -440,8 +441,16 @@ public class Plugin : BaseUnityPlugin
             RegisterShader(self, bundle, "Assets/Shaders/ProceduralFireShader.shader", "ProceduralFireShader");
             RegisterShader(self, bundle, "Assets/Shaders/ScorchBurnShader.shader", "ScorchBurnShader");
             RegisterShader(self, bundle, "Assets/Shaders/CustomStardust.shader", "CustomStardust");
+
             RegisterShader(self, bundle, "Assets/Shaders/AltFireSpriteBody.shader", "AltFireSpriteBody");
             RegisterShader(self, bundle, "Assets/Shaders/AltFireSpriteWing.shader", "AltFireSpriteWing");
+
+            RegisterShader(self, bundle, "Assets/Shaders/AltBoxWormBody.shader", "AltBoxWormBody");
+            RegisterShader(self, bundle, "Assets/Shaders/AltBoxWormBox.shader", "AltBoxWormBox");
+            RegisterShader(self, bundle, "Assets/Shaders/AltBoxWormOpenBox.shader", "AltBoxWormOpenBox");
+            RegisterShader(self, bundle, "Assets/Shaders/AltBoxWormLarva.shader", "AltBoxWormFakeLarva");
+            RegisterShader(self, bundle, "Assets/Shaders/AltBoxWormLarvaFood.shader", "AltBoxWormLarvaFood");
+            RegisterShader(self, bundle, "Assets/Shaders/AltBoxWormLarvaHolder.shader", "AltBoxWormLarvaHolder");
 
             bundle.Unload(false);
         }
@@ -488,7 +497,7 @@ public class Plugin : BaseUnityPlugin
         Shader unityShader = bundle.LoadAsset<Shader>(assetPath);
         if (unityShader == null)
         {
-            Log.LogMessage($"Shader at {assetPath} not found in bundle!");
+            Log.LogMessage($"{assetPath} not found!");
             return;
         }
         rainWorld.Shaders[shaderKey] = FShader.CreateShader(shaderKey, unityShader);
