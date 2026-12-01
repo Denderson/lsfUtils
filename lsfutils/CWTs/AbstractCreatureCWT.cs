@@ -27,5 +27,7 @@ public static class AbstractCreatureCWT
         public bool customFlammability = false;
         public char? flammabilitySign;
         public int flammabilityValue;
+
+        public bool electric = false;
     }
 }

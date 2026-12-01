@@ -32,6 +32,7 @@ namespace lsfUtils.CWTs
             public float fireAmount = 0f;
 
             public float fireBuildupAmount = 0f;
+            public bool burnContact = false;
 
             public int rippleTunnelTimer = 0;
             public int rippleTunnelCooldown = 0;
@@ -42,6 +43,7 @@ namespace lsfUtils.CWTs
             public int floatingMudTimer = 0;
 
             public FlameJet boxWormFlameJet;
+            public int zapCooldown = 0;
         }
     }
 }

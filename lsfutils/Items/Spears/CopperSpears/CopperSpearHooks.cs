@@ -16,6 +16,7 @@ public static class CopperSpearHooks
         On.AbstractSpear.StuckInWallTick += AbstractSpear_StuckInWallTick;
         On.MoreSlugcats.SingularityBomb.Explode += MoreSlugcats_SingularityBomb_Explode;
         On.ElectricDeath.Update += ElectricDeath_Update;
+        On.Watcher.ARZapper.ZapperContact += ARZapper_ZapperContact;
     }
 
 
@@ -133,4 +134,13 @@ public static class CopperSpearHooks
             }
         }
     }
+    private static void ARZapper_ZapperContact(On.Watcher.ARZapper.orig_ZapperContact orig, ARZapper self, BodyChunk bc, Vector2 zapPos, Vector2 contactPoint)
+    {
+        if (bc.owner is CopperSpear)
+        {
+            (bc.owner as CopperSpear).Charge(UnityEngine.Random.Range(3f, 5f));
+        }
+        orig(self, bc, zapPos, contactPoint);
+    }
+
 }

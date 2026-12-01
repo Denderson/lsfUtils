@@ -4,11 +4,13 @@ using lsfUtils.Items.Spears.TorchSpears;
 using lsfUtils.Mechanics.Fire;
 using RWCustom;
 using MoreSlugcats;
+using Watcher;
 using System;
 using System.Linq;
 using UnityEngine;
 using static lsfUtils.Enums;
 using static lsfUtils.Plugin;
+using lsfUtils.DevtoolsEffects.Sunburn;
 
 namespace lsfUtils.Items.Spears;
 
@@ -189,6 +191,118 @@ internal class SpearHooks
                 {
                     self.room.AddObject(new FlameEffect(otherObject, other.bodyChunks[otherChunk], null, Math.Min(Math.Max(1500 + selfTorch.clothLife * 100, 800), 1600) + (200 * selfTorch.fireLife - 600)));
                     if (otherObject is not Spear) selfTorch.Damage(1);
+                }
+            }
+        }
+        else if (ModManager.Watcher && self is FireSprite fSprite && (fSprite.abstractCreature.superSizeMe || fSprite.abstractCreature.Winterized || AbstractCreatureCWT.TryGetData(fSprite.abstractCreature, out var spriteData) && spriteData.electric) && other is not BoxWorm && other is not FireSprite)
+        {
+            if (AbstractCreatureCWT.TryGetData(fSprite.abstractCreature, out var spriteData2) && spriteData2.electric && CreatureCWT.TryGetData(fSprite, out var spriteData3))
+            {
+                spriteData3.zapCooldown = 200;
+                Log.LogMessage("set cooldown for fire sprite");
+                if (RegionCWT.TryGetCustomRegionParams(self.room.abstractRoom.world.region, out var customRegionParams))
+                {
+                    if (other is CopperSpear)
+                    {
+                        (other as CopperSpear).Charge(UnityEngine.Random.Range(3f, 5f));
+                        return;
+                    }
+                    if (ModManager.DLCShared && other is ElectricSpear)
+			        {
+				        (other as ElectricSpear).Recharge();
+				        return;
+			        }
+			        self.room.AddObject(new ARZapper.ZapFlash(self.abstractPhysicalObject.pos.Vec2(), Mathf.InverseLerp(-0.05f, 15f, other.bodyChunks[otherChunk].rad * 2f), customRegionParams.ElectricBoxWormColor));
+			        int num = self.room.game.desintegrationTracker.Strike(other);
+                    Log.LogMessage(num);
+			        if (self.room.game.ActiveRippleLayer != 0)
+			        {
+				        self.room.PlaySound(WatcherEnums.WatcherSoundID.ARZapper_Hit, other.abstractPhysicalObject.pos.Vec2());
+			        }
+			        if (num >= 3 && !ARZapper.IsObjectIndestructible(other))
+			        {
+				        Creature crit = other as Creature;
+				        if (crit == null || crit.dead)
+				        {
+					        if (self.room.game.ActiveRippleLayer != 0)
+					        {
+						        self.room.PlaySound(WatcherEnums.WatcherSoundID.ARZapper_Disintegrate, other.abstractPhysicalObject.pos.Vec2());
+					        }
+					        other.Destroy();
+					        for (int i = 0; i < other.bodyChunks.Length; i++)
+					        {
+						        BodyChunk bodyChunk = other.bodyChunks[i];
+						        self.room.AddObject(new ARZapper.ZapFlash(bodyChunk.pos, Mathf.InverseLerp(-0.05f, 15f, other.bodyChunks[otherChunk].rad), customRegionParams.ElectricBoxWormColor));
+					        }
+                            return;
+				        }
+			        }
+			        if (num == 1)
+			        {
+				        if (other is Creature)
+				        {
+					        (other as Creature).Stun(100);
+					        self.room.AddObject(new CreatureSpasmer(other as Creature, true, 80));
+				        }
+                        return;
+			        }
+			        if (num == 2)
+			        {
+				        if (other is Creature)
+				        {
+					        (other as Creature).Die();
+				        }
+                        return;
+			        }
+		        }
+            }
+            else if (other is Creature creature)
+            {
+                if (fSprite.abstractCreature.Winterized)
+                {
+                    creature.Hypothermia += 0.05f * (creature.Hypothermia > 1.5f ? 2.3f : creature.Hypothermia > 0.8f ? 0.5f : 1f);
+                }
+                else if (fSprite.abstractCreature.superSizeMe && CreatureCWT.TryGetData(creature, out var victimCreature) && !victimCreature.onFire)
+                {
+                    self.room.AddObject(new FlameEffect(creature, other.bodyChunks[myChunk], null, UnityEngine.Random.Range(400, 801)));
+                }
+            }
+            else if (other is PhysicalObject physicalObject && other is not TorchSpear && PhysicalObjectCWT.TryGetData(physicalObject, out var burnerObject) && !burnerObject.onFire)
+            {
+                if (fSprite.abstractCreature.superSizeMe)
+                {
+                    self.room.AddObject(new FlameEffect(physicalObject, other.bodyChunks[myChunk], null, UnityEngine.Random.Range(400, 801)));
+                }
+            }
+        }
+        else if (ModManager.Watcher && self is BoxWorm bWorm && other is not BoxWorm && other is not FireSprite)
+        {
+            for (int i = 0; i < self.room.abstractRoom.creatures.Count; i++)
+            {
+                if (self.room.abstractRoom.creatures[i].realizedCreature is FireSprite fireSprite && fireSprite.ai.helpee.ID == bWorm.abstractCreature.ID)
+                {
+                    if (fireSprite.abstractCreature.superSizeMe)
+                    {
+                        if (other is Creature && CreatureCWT.TryGetData(other as Creature, out var data) && !data.onFire)
+                        {
+                            data.fireBuildupAmount += Sunburn.InSunlight(other) ? 1/160f : 1/130f; // higher to account for the drain from being in the shade
+                            data.burnContact = true;
+                        }
+                        else if (other is not Creature && PhysicalObjectCWT.TryGetData(other, out var data2) && !data2.onFire)
+                        {
+                            data2.fireBuildupAmount += Sunburn.InSunlight(other) ? 1/160f : 1/130f;
+                            data2.burnContact = true;
+                        }
+                    } 
+                    else if (fireSprite.abstractCreature.Winterized && other is Creature creature)
+                    {
+                        creature.Hypothermia += 0.02f * (creature.Hypothermia > 1.5f ? 2.3f : creature.Hypothermia > 0.8f ? 0.5f : 1f);
+                    }
+                    else
+                    {
+                        if (other is Creature && CreatureCWT.TryGetData(other as Creature, out var data)) data.burnContact = false;
+                        else if (other is not Creature && PhysicalObjectCWT.TryGetData(other, out var data2)) data2.burnContact = false;
+                    }
                 }
             }
         }

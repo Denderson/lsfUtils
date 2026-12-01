@@ -156,6 +156,7 @@ public class FlameEffect : UpdatableAndDeletable, IProvideWarmth // patoma fire 
         if ((room.roomSettings.DangerType == DLCSharedEnums.RoomRainDangerType.Blizzard && room.world.rainCycle.CycleProgression > 0.7f) || Math.Max(room.roomSettings.GetEffectAmount(WatcherEnums.RoomEffectType.SurfaceSandstorm) - Mathf.InverseLerp((float)Sandstorm.lethalMaxTime, 0f, (float)(this.room.world.rainCycle.timer - this.room.world.rainCycle.cycleLength)), 0f) >= 0.3f) decayRate += 1;
         if (targetObject?.grabbedBy.Count > 0 && targetObject.grabbedBy[0].grabber is Player && (targetObject.grabbedBy[0].grabber as Player).SlugCatClass == MoreSlugcats.MoreSlugcatsEnums.SlugcatStatsName.Rivulet) decayRate += 1;
         if ((targetObject != null && Sunburn.InSunlight(targetObject) || targetCreature != null && Sunburn.InSunlight(targetCreature)) && burnDuration < 400) decayRate -= 2;
+        if ((targetObject != null && objectData.burnContact || targetCreature != null && creatureData.burnContact) && burnDuration < 400) decayRate -= 3;
         if (burnDuration <= 400) burnDuration = Math.Min(burnDuration - decayRate, 400);
         else burnDuration -= decayRate;
         if (targetObject != null && objectData.fireLoss > 0)

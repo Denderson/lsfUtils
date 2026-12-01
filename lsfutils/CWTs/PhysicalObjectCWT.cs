@@ -30,6 +30,7 @@ namespace lsfUtils.CWTs
             public int fireLoss = 0;
 
             public float fireBuildupAmount = 0f;
+            public bool burnContact = false;
         }
     }
 }

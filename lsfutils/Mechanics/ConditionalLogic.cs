@@ -49,7 +49,10 @@ public static class ConditionalLogic
         WatcherEnding1,
         WatcherEnding2,
         WatcherEnding3,
-        WatcherEnding4
+        WatcherEnding4,
+
+        // internal lsf use
+        VanillaChanges
     }
     public enum IntCondition
     {
@@ -209,6 +212,9 @@ public static class ConditionalLogic
 
             CustomIntValues[IntCondition.WatcherWeaver] = game => game.GetStorySession.saveState.miscWorldSaveData.numberOfVoidWeaverEncounters;
         }
+        // don't document this one, it's just here for the remix setting
+        CustomBoolChecks[BoolCondition.VanillaChanges] = game => RemixMenu.gameplayChanges.Value;
+
 
         CustomRoomBoolChecks[RoomBoolCondition.RegionInfected] = (game, room) =>
         {
