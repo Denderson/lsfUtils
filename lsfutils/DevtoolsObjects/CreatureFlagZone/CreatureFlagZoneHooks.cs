@@ -1,18 +1,20 @@
 ﻿using BepInEx;
-using MoreSlugcats;
+using HUD;
 using lsfUtils.CWTs;
 using lsfUtils.DevtoolsObjects.ConditionalFilter;
+using lsfUtils.Items.Spears.TorchSpears;
+using MoreSlugcats;
 using RWCustom;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Reflection;
 using System.Text;
 using System.Threading.Tasks;
 using UnityEngine;
+using UnityEngine.Assertions;
 using Watcher;
-using HUD;
-using lsfUtils.Items.Spears.TorchSpears;
 
 namespace lsfUtils.DevtoolsObjects.CreatureFlagZone;
 
@@ -61,11 +63,7 @@ public static class CreatureFlagZoneHooks
                 else
                 {
                     data += "{";
-                    for (int j = 0; j < list.Count; j++)
-                    {
-                        data += list[j].creatureFlags;
-                        if (j != list.Count - 1) data += ",";
-                    }
+                    data += flags;
                     data += "}";
                 }
 
