@@ -22,7 +22,35 @@ namespace lsfUtils.DevtoolsEffects.Sunburn
         private static void PhysicalObject_Update(On.PhysicalObject.orig_Update orig, PhysicalObject self, bool eu)
         {
             orig(self, eu);
+            if (self is Watcher.FireSprite fSprite && CreatureCWT.TryGetData(fSprite, out var sprtdata) && sprtdata.zapCooldown > 0) sprtdata.zapCooldown--;
             if (!RegionCWT.TryGetCustomRegionParams(self.room.world.region, out var regionData)) return;
+            if (self is Creature crit && CreatureCWT.TryGetData(self as Creature, out var data1) && data1.fireBuildupAmount >= 1f && !data1.onFire) 
+            {
+                self.room.AddObject(new FlameEffect(crit, crit.RandomChunk, null, UnityEngine.Random.Range(120, 241)));
+                self.room.PlaySound(SoundID.Firecracker_Burn, crit.firstChunk.pos, 0.7f, 1.2f);
+                return;
+            }
+            if (self is not Creature && PhysicalObjectCWT.TryGetData(self, out var data2))
+            {
+                if (self is TorchSpear tSpear)
+                { 
+                    if (!tSpear.isLit && data2.fireBuildupAmount >= 1f)
+                    {
+                        tSpear.Relight(1);
+                    }
+                    else if (tSpear.isLit)
+                    {
+                        data2.fireBuildupAmount = 0f;
+                    }
+                    return;
+                }
+                else if (data2.fireBuildupAmount >= 1f && !data2.onFire)
+                {
+                    self.room.AddObject(new FlameEffect(self, self.RandomChunk, null, UnityEngine.Random.Range(120, 241)));
+                    self.room.PlaySound(SoundID.Firecracker_Burn, self.firstChunk.pos, 0.6f, 1.4f);
+                    return;
+                }
+            }
             if (Sunburn.InSunlight(self))
             {
                 float burnSpeed = regionData.SunburnBurnTimer > 0 ? 1f / regionData.SunburnBurnTimer : 1f / 400;
@@ -36,12 +64,7 @@ namespace lsfUtils.DevtoolsEffects.Sunburn
                     }
                     else creatureData.fireBuildupAmount += burnSpeed / 2 * creatureData.flammability;
 
-                    if (creatureData.fireBuildupAmount >= 1f)
-                    {
-                        self.room.AddObject(new FlameEffect(creature, creature.RandomChunk, null, 160));
-                        self.room.PlaySound(SoundID.Firecracker_Burn, creature.firstChunk.pos, 0.7f, 1.2f);
-                    }
-                    else if (Math.Abs(creatureData.fireBuildupAmount - 0.5f) < floatFix || Math.Abs(creatureData.fireBuildupAmount - 0.6f) < floatFix || Math.Abs(creatureData.fireBuildupAmount - 0.7f) < floatFix || Math.Abs(creatureData.fireBuildupAmount - 0.8f) < floatFix || Math.Abs(creatureData.fireBuildupAmount - 0.9f) < floatFix)
+                    if (Math.Abs(creatureData.fireBuildupAmount - 0.5f) < floatFix || Math.Abs(creatureData.fireBuildupAmount - 0.6f) < floatFix || Math.Abs(creatureData.fireBuildupAmount - 0.7f) < floatFix || Math.Abs(creatureData.fireBuildupAmount - 0.8f) < floatFix || Math.Abs(creatureData.fireBuildupAmount - 0.9f) < floatFix)
                     {
                         self.room.AddObject(new Smoke.Smolder(self.room, creature.abstractCreature.pos.Vec2(), creature.RandomChunk, null));
                         self.room.PlaySound(SoundID.Fire_Spear_Ignite, self.firstChunk.pos, 0.7f, 1.2f);
@@ -56,16 +79,8 @@ namespace lsfUtils.DevtoolsEffects.Sunburn
                 else if (self is not Creature && PhysicalObjectCWT.TryGetData(self, out var objectData) && !objectData.onFire && objectData.fireBuildupAmount < 1f && objectData.flammability > 0f)
                 {
                     objectData.fireBuildupAmount += burnSpeed / 2 * objectData.flammability;
-                    if (self is TorchSpear tSpear && objectData.fireBuildupAmount >= 1f)
-                    {
-                        tSpear.Relight(1);
-                        objectData.fireBuildupAmount = 0f;
-                    }
-                    else if (objectData.fireBuildupAmount >= 1f)
-                    {
-                        self.room.AddObject(new FlameEffect(self, self.RandomChunk, null, 160));
-                    }
-                    else if (Math.Abs(objectData.fireBuildupAmount - 0.5f) < floatFix || Math.Abs(objectData.fireBuildupAmount - 0.6f) < floatFix || Math.Abs(objectData.fireBuildupAmount - 0.7f) < floatFix || Math.Abs(objectData.fireBuildupAmount - 0.8f) < floatFix || Math.Abs(objectData.fireBuildupAmount - 0.9f) < floatFix)
+                    
+                    if (Math.Abs(objectData.fireBuildupAmount - 0.5f) < floatFix || Math.Abs(objectData.fireBuildupAmount - 0.6f) < floatFix || Math.Abs(objectData.fireBuildupAmount - 0.7f) < floatFix || Math.Abs(objectData.fireBuildupAmount - 0.8f) < floatFix || Math.Abs(objectData.fireBuildupAmount - 0.9f) < floatFix)
                     {
                         self.room.AddObject(new Smoke.Smolder(self.room, self.abstractPhysicalObject.pos.Vec2(), self.RandomChunk, null));
                     }

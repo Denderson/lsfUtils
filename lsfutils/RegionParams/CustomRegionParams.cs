@@ -69,6 +69,8 @@ public class CustomRegionParams
 
     // Watcher params
     public Color FireBoxWormColor { get; set; } = new(1f, 0.32f, 0.32f);
+    public Color SnowBoxWormColor { get; set; } = new(0.6f, 0.6f, 0.75f);
+    public Color ElectricBoxWormColor { get; set; } = new(0.993f, 0.4f, 0.75f);
 
     public static CustomRegionParams ParseFromUnrecognized(Dictionary<string, string> unrecognized, string regionName, SlugcatStats.Timeline timeline)
     {
@@ -111,6 +113,8 @@ public class CustomRegionParams
         if (ModManager.Watcher)
         {
             if (TryGet(table, "fireBoxWormColor", timeline, out val) && TryParseColor(val, out color)) customRegionParams.FireBoxWormColor = color;
+            if (TryGet(table, "snowBoxWormColor", timeline, out val) && TryParseColor(val, out color)) customRegionParams.SnowBoxWormColor = color;
+            if (TryGet(table, "electricBoxWormColor", timeline, out val) && TryParseColor(val, out color)) customRegionParams.ElectricBoxWormColor = color;
         }
 
         return customRegionParams;

@@ -78,6 +78,7 @@ public class Plugin : BaseUnityPlugin
 
     public bool initialized;
     public bool isInit;
+    public static RemixMenu optionsMenuInstance;
 
     public const string templarMaskIcon = "atlases/templarMaskIcon";
 
@@ -397,6 +398,17 @@ public class Plugin : BaseUnityPlugin
             return;
         }
         initialized = true;
+        optionsMenuInstance = new RemixMenu(this);
+        try
+        {
+            MachineConnector.SetRegisteredOI("lsfUtils", optionsMenuInstance);
+        }
+        catch (Exception ex)
+        {
+            Debug.Log($"LSF Utils: Hook_OnModsInit options failed init error {optionsMenuInstance}{ex}");
+            Logger.LogError(ex);
+        }
+
         Futile.atlasManager.LoadImage("atlases/Kill_MonitorLizard");
         Futile.atlasManager.LoadImage("atlases/Kill_StarNosedLizard");
 

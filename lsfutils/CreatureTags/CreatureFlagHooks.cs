@@ -1,4 +1,5 @@
-﻿using MoreSlugcats;
+﻿using lsfUtils.CWTs;
+using MoreSlugcats;
 using System.Globalization;
 using System.Linq;
 using static lsfUtils.Plugin;
@@ -99,6 +100,11 @@ public static class CreatureFlagHooks
                 flammability = RWCustom.Custom.IntClamp(flammability, 0, 4);
 
                 Flammability.SetupCustomFlammability(self, flammability, sign);
+            }
+            if (self.realizedCreature is Watcher.FireSprite && value.Contains("electric"))
+            {
+                Log.LogMessage("Electric Sprite!");
+                if (AbstractCreatureCWT.TryGetData(self, out var data)) data.electric = true;
             }
             if (self.realizedCreature is StowawayBug stowaway)
             {
