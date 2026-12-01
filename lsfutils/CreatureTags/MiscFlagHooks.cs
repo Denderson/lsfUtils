@@ -195,8 +195,8 @@ public static class MiscFlagHooks
             sLeaser.sprites[num3].color = color;
             sLeaser.sprites[num3 + 1].color = color;
 
-            customRegionParams.altBoxWormBodyUniforms.SetColors(customRegionParams.FireBoxWormColor);
-            customRegionParams.altBoxWormBodyUniforms.PushGlobals();
+            //customRegionParams.altBoxWormBodyUniforms.SetColors(customRegionParams.FireBoxWormColor);
+            //customRegionParams.altBoxWormBodyUniforms.PushGlobals();
 
         }
     }
@@ -287,24 +287,26 @@ public static class MiscFlagHooks
         if (!RegionCWT.TryGetCustomRegionParams(self?.abstractCreature?.world.region, out var customRegionParams)) return;
         if (self.abstractCreature.superSizeMe) self.lightSource.color = customRegionParams.FireBoxWormColor;
         else if (self.abstractCreature.Winterized) self.lightSource.color = customRegionParams.SnowBoxWormColor;
-        else if (AbstractCreatureCWT.TryGetData(self.abstractCreature, out var data) && data.electric) self.lightSource.color = customRegionParams.ElectricBoxWormColor;
+        else if (AbstractCreatureCWT.TryGetData(self.abstractCreature, out var data) && data.electric) self.lightSource.color = Color.Lerp(customRegionParams.ElectricBoxWormColor, Color.grey, (CreatureCWT.TryGetData(self, out var data1) && data1.zapCooldown == 0) ? 0f : 0.8f);
     }
 
     private static void FireSpriteGraphics_DrawSprites(On.Watcher.FireSpriteGraphics.orig_DrawSprites orig, FireSpriteGraphics self, RoomCamera.SpriteLeaser sLeaser, RoomCamera rCam, float timeStacker, Vector2 camPos)
     {
         orig(self, sLeaser, rCam, timeStacker, camPos);
         if (self?.owner is not FireSprite fireSprite) return;
-        if (!fireSprite.abstractCreature.superSizeMe /*&& !fireSprite.abstractCreature.Winterized && !(AbstractCreatureCWT.TryGetData(fireSprite.abstractCreature, out var data) && data.electric)*/) return;
+        if (!fireSprite.abstractCreature.superSizeMe && !fireSprite.abstractCreature.Winterized && !(AbstractCreatureCWT.TryGetData(fireSprite.abstractCreature, out var data) && data.electric)) return;
 
-        if (!Custom.rainWorld.Shaders.TryGetValue("AltFireSpriteBody", out FShader bodyShader/*1*/)) return;
-        if (!Custom.rainWorld.Shaders.TryGetValue("AltFireSpriteWing", out FShader wingShader/*1*/)) return;
-        /*if (!Custom.rainWorld.Shaders.TryGetValue("SnowFireSpriteBody", out FShader bodyShader2)) return;
+        if (!Custom.rainWorld.Shaders.TryGetValue("AltFireSpriteBody", out FShader bodyShader1)) return;
+        if (!Custom.rainWorld.Shaders.TryGetValue("AltFireSpriteWing", out FShader wingShader1)) return;
+        if (!Custom.rainWorld.Shaders.TryGetValue("SnowFireSpriteBody", out FShader bodyShader2)) return;
         if (!Custom.rainWorld.Shaders.TryGetValue("SnowFireSpriteWing", out FShader wingShader2)) return;
         if (!Custom.rainWorld.Shaders.TryGetValue("ElectricFireSpriteBody", out FShader bodyShader3)) return;
         if (!Custom.rainWorld.Shaders.TryGetValue("ElectricFireSpriteWing", out FShader wingShader3)) return;
+        if (!Custom.rainWorld.Shaders.TryGetValue("ElectricFireSpriteBody", out FShader bodyShader4)) return;
+        if (!Custom.rainWorld.Shaders.TryGetValue("ElectricFireSpriteWing", out FShader wingShader4)) return;
 
-        FShader bodyShader = fireSprite.abstractCreature.superSizeMe ? bodyShader1 : fireSprite.abstractCreature.Winterized ? bodyShader2 : bodyShader3;
-        FShader wingShader = fireSprite.abstractCreature.superSizeMe ? wingShader1 : fireSprite.abstractCreature.Winterized ? wingShader2 : wingShader3;*/
+        FShader bodyShader = fireSprite.abstractCreature.superSizeMe ? bodyShader1 : fireSprite.abstractCreature.Winterized ? bodyShader2 : (CreatureCWT.TryGetData(fireSprite, out var data1) && data1.zapCooldown == 0) ? bodyShader3 : bodyShader4;
+        FShader wingShader = fireSprite.abstractCreature.superSizeMe ? wingShader1 : fireSprite.abstractCreature.Winterized ? wingShader2 : (CreatureCWT.TryGetData(fireSprite, out var data2) && data2.zapCooldown == 0) ? wingShader3 : wingShader4;
 
         for (int m = 0; m < sLeaser.sprites.Length; m++)
         {
@@ -325,14 +327,24 @@ public static class MiscFlagHooks
 
     private static void BoxWormGraphics_AddToContainer(On.Watcher.BoxWormGraphics.orig_AddToContainer orig, BoxWormGraphics self, RoomCamera.SpriteLeaser sLeaser, RoomCamera rCam, FContainer newContatiner)
     {
-        if (self?.owner is BoxWorm box && box?.abstractCreature != null && box.abstractCreature.superSizeMe && self.data != null && sLeaser?.sprites != null)
+        if (self?.owner is BoxWorm box && box?.abstractCreature != null && (box.abstractCreature.superSizeMe || box.abstractCreature.Winterized) && self.data != null && sLeaser?.sprites != null)
         {
             var shaders = Custom.rainWorld.Shaders;
-            if (!shaders.TryGetValue("AltBoxWormBody", out FShader bodyShader) || !shaders.TryGetValue("AltBoxWormLarvaHolder", out FShader holderShader) || !shaders.TryGetValue("AltBoxWormFakeLarva", out FShader larvaShader) || !shaders.TryGetValue("AltBoxWormBox", out FShader boxShader) || !shaders.TryGetValue("AltBoxWormOpenBox", out FShader openBoxShader)) 
+            if (!shaders.TryGetValue("AltBoxWormBody", out FShader bodyShader1) || !shaders.TryGetValue("AltBoxWormLarvaHolder", out FShader holderShader1) || !shaders.TryGetValue("AltBoxWormFakeLarva", out FShader larvaShader1) || !shaders.TryGetValue("AltBoxWormBox", out FShader boxShader1) || !shaders.TryGetValue("AltBoxWormOpenBox", out FShader openBoxShader1)) 
             {
                 orig(self, sLeaser, rCam, newContatiner);
                 return;
             }
+            if (!shaders.TryGetValue("SnowBoxWormBody", out FShader bodyShader2) || !shaders.TryGetValue("SnowBoxWormLarvaHolder", out FShader holderShader2) || !shaders.TryGetValue("SnowBoxWormFakeLarva", out FShader larvaShader2) || !shaders.TryGetValue("SnowBoxWormBox", out FShader boxShader2) || !shaders.TryGetValue("SnowBoxWormOpenBox", out FShader openBoxShader2))
+            {
+                orig(self, sLeaser, rCam, newContatiner);
+                return;
+            }
+            FShader bodyShader = box.abstractCreature.superSizeMe ? bodyShader1 : bodyShader2;
+            FShader holderShader = box.abstractCreature.superSizeMe ? holderShader1 : holderShader2;
+            FShader larvaShader = box.abstractCreature.superSizeMe ? larvaShader1 : larvaShader2;
+            FShader boxShader = box.abstractCreature.superSizeMe ? boxShader1 : boxShader2;
+            FShader openBoxShader = box.abstractCreature.superSizeMe ? openBoxShader1 : openBoxShader2;
             int bodyEnd = self.data.numberOfBodyBlobs;
             int holderEnd = bodyEnd + self.data.numberOfLarvaHolders;
             int jaggedEnd = holderEnd + self.data.numberOfLarvaHolders;
@@ -375,7 +387,7 @@ public static class MiscFlagHooks
         if (creature.creatureTemplate.type != WatcherEnums.CreatureTemplateType.BoxWorm && creature.creatureTemplate.type != WatcherEnums.CreatureTemplateType.FireSprite) return value;
         if (!RegionCWT.TryGetCustomRegionParams(creature.world.region, out var customRegionParams)) return value;
         if (!creature.superSizeMe && !creature.Winterized && !(AbstractCreatureCWT.TryGetData(creature, out var data) && data.electric)) return value;
-        Color variant = creature.superSizeMe ? customRegionParams.FireBoxWormColor : creature.Winterized ? customRegionParams.SnowBoxWormColor : customRegionParams.ElectricBoxWormColor;
+        Color variant = creature.superSizeMe ? customRegionParams.FireBoxWormColor : creature.Winterized ? customRegionParams.SnowBoxWormColor : (CreatureCWT.TryGetData(creature.realizedCreature, out var data1) && data1.zapCooldown == 0) ? customRegionParams.ElectricBoxWormColor : Color.Lerp(customRegionParams.ElectricBoxWormColor, Color.grey, 0.8f);
         int colorNumber = (int)(variant.r * 255) * 1000000 + (int)(variant.g * 255) * 1000 + (int)(variant.b * 255) + 1000000000;
         Plugin.Log.LogMessage(colorNumber);
         return new IconSymbol.IconSymbolData(creature.creatureTemplate.type, value.itemType, colorNumber);
@@ -427,17 +439,25 @@ public static class MiscFlagHooks
                 if (LarvaHolderCWT.TryGetData(larvaHolder, out var data)) data.fireBoxWorm = true;
             }
         }
+        else if (self.abstractCreature.Winterized)
+        {
+            foreach (BoxWorm.LarvaHolder larvaHolder in self.larvaHolders)
+            {
+                if (LarvaHolderCWT.TryGetData(larvaHolder, out var data)) data.snowBoxWorm = true;
+            }
+        }
         orig(self, eu);
     }
 
     private static void LarvaHolder_Update(On.Watcher.BoxWorm.LarvaHolder.orig_Update orig, BoxWorm.LarvaHolder self)
     {
-        if (LarvaHolderCWT.TryGetData(self, out var data) && data.fireBoxWorm)
+        if (LarvaHolderCWT.TryGetData(self, out var data) && (data.fireBoxWorm || data.snowBoxWorm))
         {
             if (self.abstractLarva == null)
             {
                 self.abstractLarva = new BoxWorm.Larva.AbstractLarva(self.room.world, null, self.room.GetWorldCoordinate(self.position), self.room.game.GetNewID());
-                if (AbstractPhysicalObjectCWT.TryGetData(self.abstractLarva, out var data2)) data2.fireLarva = true;
+                if (data.fireBoxWorm && AbstractPhysicalObjectCWT.TryGetData(self.abstractLarva, out var data1)) data1.fireLarva = true;
+                else if (data.snowBoxWorm && AbstractPhysicalObjectCWT.TryGetData(self.abstractLarva, out var data2)) data2.snowLarva = true;
                 self.room.abstractRoom.AddEntity(self.abstractLarva);
                 self.abstractLarva.RealizeInRoom();
             }        
@@ -448,9 +468,16 @@ public static class MiscFlagHooks
     private static void Larva_InitiateSprites(On.Watcher.BoxWorm.Larva.orig_InitiateSprites orig, BoxWorm.Larva self, RoomCamera.SpriteLeaser sLeaser, RoomCamera rCam)
     {
         orig(self, sLeaser, rCam);
-        if (AbstractPhysicalObjectCWT.TryGetData(self.abstractPhysicalObject, out var data) && data.fireLarva)
+        if (AbstractPhysicalObjectCWT.TryGetData(self.abstractPhysicalObject, out var data))
         {
-            sLeaser.sprites[0].shader = Custom.rainWorld.Shaders["AltBoxWormLarvaFood"];
+            if (data.fireLarva)
+            {
+                sLeaser.sprites[0].shader = Custom.rainWorld.Shaders["AltBoxWormLarvaFood"];
+            }
+            else if (data.snowLarva)
+            {
+                sLeaser.sprites[0].shader = Custom.rainWorld.Shaders["SnowBoxWormLarvaFood"];
+            }
         }
     }
     private static void BoxWorm_ApplySteamDamage(On.Watcher.BoxWorm.orig_ApplySteamDamage orig, BoxWorm self, AbstractCreature aCreature, BodyChunk chunk, int damage)

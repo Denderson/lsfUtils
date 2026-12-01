@@ -5,6 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Runtime.CompilerServices;
+using System.Security.Policy;
 using System.Text.RegularExpressions;
 using UnityEngine;
 using static lsfUtils.Plugin;
@@ -16,6 +17,12 @@ public class CustomRegionParams
     public readonly ProceduralFireUniforms proceduralFireUniforms = new();
 
     public readonly AltBoxWormBodyUniforms altBoxWormBodyUniforms = new();
+
+    public readonly SnowBoxWormBodyUniforms snowBoxWormBodyUniforms = new();
+
+    public readonly ElectricBoxWormBodyUniforms electricBoxWormBodyUniforms = new();
+
+    public readonly InactiveBoxWormBodyUniforms inactiveBoxWormBodyUniforms = new();
 
 
     // Which looker mechanic is active in this region. Null = no override
@@ -177,6 +184,15 @@ public class CustomRegionParams
 
             data.customRegionParams.altBoxWormBodyUniforms.SetColors(data.customRegionParams.FireBoxWormColor);
             data.customRegionParams.altBoxWormBodyUniforms.PushGlobals();
+
+            data.customRegionParams.snowBoxWormBodyUniforms.SetColors(data.customRegionParams.SnowBoxWormColor);
+            data.customRegionParams.snowBoxWormBodyUniforms.PushGlobals();
+
+            data.customRegionParams.electricBoxWormBodyUniforms.SetColors(data.customRegionParams.ElectricBoxWormColor);
+            data.customRegionParams.electricBoxWormBodyUniforms.PushGlobals();
+
+            data.customRegionParams.inactiveBoxWormBodyUniforms.SetColors(Color.Lerp(data.customRegionParams.ElectricBoxWormColor, Color.grey, 0.8f));
+            data.customRegionParams.inactiveBoxWormBodyUniforms.PushGlobals();
         }
     }
 }

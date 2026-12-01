@@ -456,6 +456,12 @@ public class Plugin : BaseUnityPlugin
 
             RegisterShader(self, bundle, "Assets/Shaders/AltFireSpriteBody.shader", "AltFireSpriteBody");
             RegisterShader(self, bundle, "Assets/Shaders/AltFireSpriteWing.shader", "AltFireSpriteWing");
+            RegisterShader(self, bundle, "Assets/Shaders/SnowFireSpriteBody.shader", "SnowFireSpriteBody");
+            RegisterShader(self, bundle, "Assets/Shaders/SnowFireSpriteWing.shader", "SnowFireSpriteWing");
+            RegisterShader(self, bundle, "Assets/Shaders/ElectricFireSpriteBody.shader", "ElectricFireSpriteBody");
+            RegisterShader(self, bundle, "Assets/Shaders/ElectricFireSpriteWing.shader", "ElectricFireSpriteWing");
+            RegisterShader(self, bundle, "Assets/Shaders/InactiveFireSpriteBody.shader", "InactiveFireSpriteBody");
+            RegisterShader(self, bundle, "Assets/Shaders/InactiveFireSpriteWing.shader", "InactiveFireSpriteWing");
 
             RegisterShader(self, bundle, "Assets/Shaders/AltBoxWormBody.shader", "AltBoxWormBody");
             RegisterShader(self, bundle, "Assets/Shaders/AltBoxWormBox.shader", "AltBoxWormBox");
@@ -463,6 +469,14 @@ public class Plugin : BaseUnityPlugin
             RegisterShader(self, bundle, "Assets/Shaders/AltBoxWormLarva.shader", "AltBoxWormFakeLarva");
             RegisterShader(self, bundle, "Assets/Shaders/AltBoxWormLarvaFood.shader", "AltBoxWormLarvaFood");
             RegisterShader(self, bundle, "Assets/Shaders/AltBoxWormLarvaHolder.shader", "AltBoxWormLarvaHolder");
+            RegisterShader(self, bundle, "Assets/Shaders/SnowBoxWormBody.shader", "SnowBoxWormBody");
+            RegisterShader(self, bundle, "Assets/Shaders/SnowBoxWormBox.shader", "SnowBoxWormBox");
+            RegisterShader(self, bundle, "Assets/Shaders/SnowBoxWormOpenBox.shader", "SnowBoxWormOpenBox");
+            RegisterShader(self, bundle, "Assets/Shaders/SnowBoxWormLarva.shader", "SnowBoxWormFakeLarva");
+            RegisterShader(self, bundle, "Assets/Shaders/SnowBoxWormLarvaFood.shader", "SnowBoxWormLarvaFood");
+            RegisterShader(self, bundle, "Assets/Shaders/SnowBoxWormLarvaHolder.shader", "SnowBoxWormLarvaHolder");
+
+
 
             bundle.Unload(false);
         }

@@ -20,6 +20,7 @@ namespace lsfUtils.CWTs
         public class DataClass
         {
             public bool fireBoxWorm = false;
+            public bool snowBoxWorm = false;
         }
     }
 }

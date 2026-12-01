@@ -19,6 +19,7 @@ namespace lsfUtils.CWTs
         public class DataClass
         {
             public bool fireLarva = false;
+            public bool snowLarva = false;
         }
     }
 }
