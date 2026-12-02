@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Runtime.InteropServices;
 using UnityEngine;
 using Watcher;
 using static lsfUtils.Enums;
@@ -62,6 +63,7 @@ public static class CopperSpearHooks
             if (cSpear != null && !cSpear.struck)
             {
                 //charges copper spears based on their proximity to the strike pos. does nothing if too far away, unsure why
+                cSpear.sources.Add("Lightning");
                 cSpear.Charge(RWCustom.Custom.LerpMap(Vector2.Distance(self.pos, cSpear.firstChunk.pos), Math.Max(50, self.killRadius / 2), self.effectRadius / 2, 10f, 0.5f));
                 Log.LogMessage($"Charged by lightning with intensity {RWCustom.Custom.LerpMap(Vector2.Distance(self.pos, cSpear.firstChunk.pos), Math.Max(50, self.killRadius / 2), self.effectRadius / 2, 10f, 0.5f)} (distance = {Vector2.Distance(self.pos, cSpear.firstChunk.pos)})");
                 cSpear.struck = true;
@@ -98,10 +100,11 @@ public static class CopperSpearHooks
             {
                 if (self.room.physicalObjects[m][n].abstractPhysicalObject.rippleLayer == self.abstractPhysicalObject.rippleLayer || self.room.physicalObjects[m][n].abstractPhysicalObject.rippleBothSides || self.abstractPhysicalObject.rippleBothSides)
                 {
-                    if (self.room.physicalObjects[m][n] is CopperSpear)
+                    if (self.room.physicalObjects[m][n] is CopperSpear cSpear)
                     {
                         //charges copper spears based on their proximity to a singularity bomb explosion
-                        (self.room.physicalObjects[m][n] as CopperSpear).Charge(RWCustom.Custom.LerpMap(RWCustom.Custom.Dist(self.room.physicalObjects[m][n].firstChunk.pos, self.firstChunk.pos), 350f, 1200f, 15f, 1f));
+                        cSpear.sources.Add("ZapCoil");
+                        cSpear.Charge(RWCustom.Custom.LerpMap(RWCustom.Custom.Dist(self.room.physicalObjects[m][n].firstChunk.pos, self.firstChunk.pos), 350f, 1200f, 15f, 1f));
                         Log.LogMessage("charged by singularity bomb");
                     }
                 }
@@ -122,10 +125,11 @@ public static class CopperSpearHooks
                     {
                         if (UnityEngine.Random.value < RWCustom.Custom.LerpMap(self.Intensity, 0.5f, 1f, 0f, 0.5f) && (self.room.physicalObjects[j][k].bodyChunks[l].ContactPoint.x != 0 || self.room.physicalObjects[j][k].bodyChunks[l].ContactPoint.y != 0 || (self.room.GetTile(self.room.physicalObjects[j][k].bodyChunks[l].pos).AnyBeam && (!ModManager.PrecycleModule || self.cycle.preTimer <= 0))))
                         {
-                            if (self.room.physicalObjects[j][k] is CopperSpear)
+                            if (self.room.physicalObjects[j][k] is CopperSpear cSpear)
                             {
                                 //randomly charges copper spears while in electric death
-                                (self.room.physicalObjects[j][k] as CopperSpear).Charge(UnityEngine.Random.Range(5f, 10f) * self.Intensity);
+                                cSpear.sources.Add("sparks");
+                                cSpear.Charge(UnityEngine.Random.Range(3f, 6f) * self.Intensity);
                                 Log.LogMessage("charged by electric death");
                             }
                         }
@@ -136,9 +140,11 @@ public static class CopperSpearHooks
     }
     private static void ARZapper_ZapperContact(On.Watcher.ARZapper.orig_ZapperContact orig, ARZapper self, BodyChunk bc, Vector2 zapPos, Vector2 contactPoint)
     {
-        if (bc.owner is CopperSpear)
+        if (bc.owner is CopperSpear cSpear)
         {
-            (bc.owner as CopperSpear).Charge(UnityEngine.Random.Range(3f, 5f));
+            cSpear.sources.Add("ARZapper");
+            cSpear.Charge(UnityEngine.Random.Range(1f, 3f) / (cSpear.charges + 1));
+            return;
         }
         orig(self, bc, zapPos, contactPoint);
     }

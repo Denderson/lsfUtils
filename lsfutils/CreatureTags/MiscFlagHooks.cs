@@ -302,8 +302,8 @@ public static class MiscFlagHooks
         if (!Custom.rainWorld.Shaders.TryGetValue("SnowFireSpriteWing", out FShader wingShader2)) return;
         if (!Custom.rainWorld.Shaders.TryGetValue("ElectricFireSpriteBody", out FShader bodyShader3)) return;
         if (!Custom.rainWorld.Shaders.TryGetValue("ElectricFireSpriteWing", out FShader wingShader3)) return;
-        if (!Custom.rainWorld.Shaders.TryGetValue("ElectricFireSpriteBody", out FShader bodyShader4)) return;
-        if (!Custom.rainWorld.Shaders.TryGetValue("ElectricFireSpriteWing", out FShader wingShader4)) return;
+        if (!Custom.rainWorld.Shaders.TryGetValue("InactiveFireSpriteBody", out FShader bodyShader4)) return;
+        if (!Custom.rainWorld.Shaders.TryGetValue("InactiveFireSpriteWing", out FShader wingShader4)) return;
 
         FShader bodyShader = fireSprite.abstractCreature.superSizeMe ? bodyShader1 : fireSprite.abstractCreature.Winterized ? bodyShader2 : (CreatureCWT.TryGetData(fireSprite, out var data1) && data1.zapCooldown == 0) ? bodyShader3 : bodyShader4;
         FShader wingShader = fireSprite.abstractCreature.superSizeMe ? wingShader1 : fireSprite.abstractCreature.Winterized ? wingShader2 : (CreatureCWT.TryGetData(fireSprite, out var data2) && data2.zapCooldown == 0) ? wingShader3 : wingShader4;

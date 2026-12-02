@@ -241,7 +241,7 @@ public class FlameEffect : UpdatableAndDeletable, IProvideWarmth // patoma fire 
         {
             currentFlammability = Math.Max(flammability - 1, 0.5f);
         }
-        if (targetCreature?.Hypothermia >= 0.8f)
+        if (targetCreature?.Hypothermia >= 0.5f)
         {
             currentFlammability = flammability + 1;
         }

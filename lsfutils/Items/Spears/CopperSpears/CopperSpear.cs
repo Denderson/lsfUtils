@@ -1,7 +1,11 @@
 ﻿using MoreSlugcats;
 using RWCustom;
 using UnityEngine;
+using System.Collections.Generic;
 using static lsfUtils.Plugin;
+using Watcher;
+using lsfUtils.CWTs;
+using System.Data;
 
 namespace lsfUtils.Items.Spears.CopperSpears;
 
@@ -10,6 +14,7 @@ public class CopperSpear : Spear
     public float intensity;
     public int timer;
     public int rechargeTimer = 0;
+    public List<string> sources = new List<string>();
     public int Oxidization => (abstractSpear as CopperSpearAbstract).oxidization;
 
     public int charges = 0;
@@ -134,7 +139,10 @@ public class CopperSpear : Spear
         Log.LogMessage($"new timer: {timer}. new charge: {intensity}");
 
         room.PlaySound(SoundID.Zapper_Zap, firstChunk.pos, 1f, 1.5f, abstractSpear);
-        room.AddObject(new Spark(firstChunk.pos + Custom.RNV() * (Random.value * 10f), Custom.RNV() * Mathf.Lerp(6f, 18f, Random.value), GetElectricityColor(), null, 4, 18));
+        for (int i = 0; i < 5; i++)
+        {
+            room.AddObject(new Spark(firstChunk.pos + Custom.RNV() * (Random.value * 10f), Custom.RNV() * Mathf.Lerp(6f, 18f, Random.value), GetElectricityColor(), null, 12, 36));
+        }
     }
 
     public void Discharge()
@@ -144,6 +152,7 @@ public class CopperSpear : Spear
         rechargeTimer = 0;
         charges = 0;
         struck = false;
+        sources.Clear();
     }
 
     public override bool HitSomething(SharedPhysics.CollisionResult result, bool eu)
@@ -166,7 +175,16 @@ public class CopperSpear : Spear
         if (flag && (timer < 0 || timer > warningTime))
         {
             //if it's an electric creature, charges the copper spear based on its mass
-            Charge(otherObject.TotalMass / (float)(charges + 2));
+            if (otherObject is FireSprite fireSprite && AbstractCreatureCWT.TryGetData(fireSprite.abstractCreature, out var data) && data.electric)
+            {
+                sources.Add("ElectricSprite");
+                Charge(4f / (charges + 1));
+            }
+            else
+            {
+                sources.Add("ElectricCreature");
+                Charge(otherObject.TotalMass / (float)(charges + 2));
+            }
             Log.LogMessage($"mass of electric creature: {otherObject.TotalMass}. charge added: {otherObject.TotalMass / (float)(charges + 1)}. total charge: {intensity}" );
             return;
         }
@@ -201,7 +219,7 @@ public class CopperSpear : Spear
     public bool CheckElectricCreature(Creature otherObject)
     {
         //return (null as ElectricSpear).CheckElectricCreature(otherObject); //returns an error when this one is used btw
-        return otherObject is Centipede || otherObject is BigJellyFish || otherObject is Inspector;
+        return otherObject is Centipede || otherObject is BigJellyFish || otherObject is Inspector || otherObject is FireSprite && AbstractCreatureCWT.TryGetData(otherObject.abstractCreature, out var data) && data.electric;
     }
 
     public override void ChangeMode(Mode newMode)
@@ -213,7 +231,8 @@ public class CopperSpear : Spear
                 if (zapCoil.turnedOn > 0.5f && zapCoil.GetFloatRect.Vector2Inside(firstChunk.pos + rotation * 30f))
                 {
                     //charges (and unlodges) copper spears if they hit an active zapper. they still get stuck if they hit an inactive zapper, even after the zapper reactivates
-                    float randomCharge = Random.Range(3f, 5f) / (charges + 1);
+                    float randomCharge = Random.Range(1f, 3f) / (charges + 1);
+                    sources.Add("ZapCoil");
                     Charge(randomCharge);
                     Log.LogMessage($"Charge: {randomCharge}");
                     newMode = Mode.Free;
@@ -242,9 +261,57 @@ public class CopperSpear : Spear
 
     public Color GetElectricityColor()
     {
-        //color of sparks and lights for the electricity. green by default, but will be of the color of lightning if it's present in the room
-        RoomSettings.RoomEffect effect = room.roomSettings.GetEffect(Watcher.WatcherEnums.RoomEffectType.SKLightningHue);
-        RoomSettings.RoomEffect effect2 = room.roomSettings.GetEffect(Watcher.WatcherEnums.RoomEffectType.SKLightning);
-        return Custom.HSL2RGB((effect != null) ? effect.amount : (effect2 != null) ? 0.535f : 1/3f, 1f, 0.85f);
+        //color of sparks and lights for the electricity, different based on source with it lerping if multiple
+        Color electricityColor = new(0f, 0f, 0f);
+        int sourceCount = sources.Count;
+        if (sourceCount == 0) return new(0.7f, 1f, 0.7f);
+        Log.LogMessage("source count: " + sourceCount);
+        foreach (string source in sources)
+        {
+            Log.LogMessage("source: " + source);
+            string sourceName = source.Trim().ToLowerInvariant();
+            switch (sourceName)
+            {
+                case "lightning":
+                    {
+                        RoomSettings.RoomEffect effect = room.roomSettings.GetEffect(Watcher.WatcherEnums.RoomEffectType.SKLightningHue);
+                        electricityColor += (Custom.HSL2RGB((effect != null) ? effect.amount : 0.535f, 1f, 0.85f) / sourceCount);
+                        break;
+                    }
+                case "sparks":
+                    {
+                        electricityColor += (new Color(0f, 1f, 0f) / sourceCount);
+                        break;
+                    }
+                case "zapcoil":
+                    {
+                        electricityColor += (new Color(0.5f, 0.5f, 1f) / sourceCount);
+                        break;
+                    }
+                case "arzapper":
+                    {
+                        electricityColor += (new Color(0.993f, 0.56f, 1f) / sourceCount);
+                        break;
+                    }
+                case "electricsprite":
+                    {
+                        if (!RegionCWT.TryGetCustomRegionParams(room.world.region, out var customRegionParams)) break;
+                        electricityColor += ((customRegionParams.ElectricBoxWormColor) / sourceCount);
+                        break;
+                    }
+                case "electriccreature":
+                    {
+                        electricityColor += (new Color(0.7f, 1f, 0.7f) / sourceCount);
+                        break;
+                    }
+                default:
+                    {
+                        electricityColor += (new Color(0.7f, 1f, 0.7f) / sourceCount);
+                        break;
+                    }
+            }
+        }
+        Log.LogMessage("final color: " + electricityColor);
+        return electricityColor;
     }
 }

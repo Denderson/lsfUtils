@@ -172,6 +172,7 @@ internal class SpearHooks
         {
             if (elSpear.abstractSpear.electricCharge > 0)
             {
+                cSpear.sources.Add("ZapCoil");
                 cSpear.Charge(elSpear.abstractSpear.electricCharge / (float)(2 * (cSpear.charges + 1)));
             }
             else if (cSpear.intensity > 0f)
@@ -213,7 +214,11 @@ internal class SpearHooks
 				        return;
 			        }
 			        self.room.AddObject(new ARZapper.ZapFlash(self.abstractPhysicalObject.pos.Vec2(), Mathf.InverseLerp(-0.05f, 15f, other.bodyChunks[otherChunk].rad * 2f), customRegionParams.ElectricBoxWormColor));
-			        int num = self.room.game.desintegrationTracker.Strike(other);
+                    for (int i = 0; i < 8; i++)
+                    {
+                        self.room.AddObject(new Spark(self.firstChunk.pos, Custom.RNV() * Mathf.Lerp(6f, 18f, UnityEngine.Random.value), customRegionParams.ElectricBoxWormColor, null, 120, 240));
+                    }
+                    int num = self.room.game.desintegrationTracker.Strike(other);
                     Log.LogMessage(num);
 			        if (self.room.game.ActiveRippleLayer != 0)
 			        {
@@ -233,7 +238,12 @@ internal class SpearHooks
 					        {
 						        BodyChunk bodyChunk = other.bodyChunks[i];
 						        self.room.AddObject(new ARZapper.ZapFlash(bodyChunk.pos, Mathf.InverseLerp(-0.05f, 15f, other.bodyChunks[otherChunk].rad), customRegionParams.ElectricBoxWormColor));
-					        }
+                                for (int j = 0; j < 10; j++)
+                                {
+                                    self.room.AddObject(new Spark(bodyChunk.pos, Custom.RNV() * Mathf.Lerp(6f, 18f, UnityEngine.Random.value), customRegionParams.ElectricBoxWormColor, null, 120, 240));
+                                }
+
+                            }
                             return;
 				        }
 			        }
@@ -244,6 +254,11 @@ internal class SpearHooks
 					        (other as Creature).Stun(100);
 					        self.room.AddObject(new CreatureSpasmer(other as Creature, true, 80));
 				        }
+                        for (int i = 0; i < 5; i++)
+                        {
+                            self.room.AddObject(new Spark(other.bodyChunks[otherChunk].pos, Custom.RNV() * Mathf.Lerp(6f, 18f, UnityEngine.Random.value), customRegionParams.ElectricBoxWormColor, null, 120, 240));
+                        }
+
                         return;
 			        }
 			        if (num == 2)
@@ -252,6 +267,11 @@ internal class SpearHooks
 				        {
 					        (other as Creature).Die();
 				        }
+                        for (int i = 0; i < 10; i++)
+                        {
+                            self.room.AddObject(new Spark(other.bodyChunks[otherChunk].pos, Custom.RNV() * Mathf.Lerp(6f, 18f, UnityEngine.Random.value), customRegionParams.ElectricBoxWormColor, null, 120, 240));
+                        }
+
                         return;
 			        }
 		        }

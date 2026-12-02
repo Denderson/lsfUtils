@@ -8,6 +8,8 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using System.Xml;
+using UnityEngine;
 using UnityEngine.Rendering;
 
 namespace lsfUtils.DevtoolsEffects.Sunburn
@@ -22,8 +24,21 @@ namespace lsfUtils.DevtoolsEffects.Sunburn
         private static void PhysicalObject_Update(On.PhysicalObject.orig_Update orig, PhysicalObject self, bool eu)
         {
             orig(self, eu);
-            if (self is Watcher.FireSprite fSprite && CreatureCWT.TryGetData(fSprite, out var sprtdata) && sprtdata.zapCooldown > 0) sprtdata.zapCooldown--;
             if (!RegionCWT.TryGetCustomRegionParams(self.room.world.region, out var regionData)) return;
+            if (self is Watcher.FireSprite fSprite && CreatureCWT.TryGetData(fSprite, out var sprtdata) && sprtdata.zapCooldown > 0)
+            {
+                sprtdata.zapCooldown--;
+                if (sprtdata.zapCooldown == 0)
+                {
+                    self.room.PlaySound(Watcher.WatcherEnums.WatcherSoundID.ARZapper_Random_Spark, self.firstChunk.pos, 1f, 1f);
+                    self.room.AddObject(new Watcher.ARZapper.ZapFlash(self.abstractPhysicalObject.pos.Vec2(), Mathf.InverseLerp(-0.05f, 15f, self.bodyChunks[0].rad * 3f), regionData.ElectricBoxWormColor));
+                    for (int i = 0; i < 6; i++)
+                    {
+                        self.room.AddObject(new Spark(self.firstChunk.pos, Custom.RNV() * Mathf.Lerp(6f, 18f, UnityEngine.Random.value), regionData.ElectricBoxWormColor, null, 120, 240));
+                    }
+                }
+
+            }
             if (self is Creature crit && CreatureCWT.TryGetData(self as Creature, out var data1) && data1.fireBuildupAmount >= 1f && !data1.onFire) 
             {
                 self.room.AddObject(new FlameEffect(crit, crit.RandomChunk, null, UnityEngine.Random.Range(120, 241)));
