@@ -1,16 +1,17 @@
 ﻿using lsfUtils.CWTs;
+using lsfUtils.DevtoolsEffects.Sunburn;
 using lsfUtils.Items.Spears.CopperSpears;
 using lsfUtils.Items.Spears.TorchSpears;
 using lsfUtils.Mechanics.Fire;
-using RWCustom;
 using MoreSlugcats;
-using Watcher;
+using Newtonsoft.Json.Linq;
+using RWCustom;
 using System;
 using System.Linq;
 using UnityEngine;
+using Watcher;
 using static lsfUtils.Enums;
 using static lsfUtils.Plugin;
-using lsfUtils.DevtoolsEffects.Sunburn;
 
 namespace lsfUtils.Items.Spears;
 
@@ -22,6 +23,9 @@ internal class SpearHooks
         On.AbstractPhysicalObject.Realize += AbstractPhysicalObject_Realize;
         On.ShelterDoor.DoorClosed += ShelterDoor_DoorClosed;
         On.PhysicalObject.Collide += PhysicalObject_Collide;
+        //On.ItemSymbol.SymbolDataFromItem += ItemSymbol_SymbolDataFromItem;
+        On.HUD.Map.ShelterMarker.ItemInShelterMarker.ItemInShelterData.DataFromAbstractPhysical += ItemInShelterData_DataFromAbstractPhysical;
+        On.HUD.Map.ShelterMarker.ItemInShelterMarker.Draw += ItemInShelterMarker_Draw;
 
     }
     private static AbstractPhysicalObject SaveState_AbstractPhysicalObjectFromString(On.SaveState.orig_AbstractPhysicalObjectFromString orig, World world, string objString)
@@ -57,10 +61,10 @@ internal class SpearHooks
             {
                 torchSpear.isLit = array[array.Length - 1] == "1";
             }
-
+            Log.LogMessage("TorchSpearAbstract created from string: " + torchSpear.ToString());
             return torchSpear;
         }
-        else if (obj != null && obj.type == AbstractObjectType.CopperSpear)
+        if (obj != null && obj.type == AbstractObjectType.CopperSpear)
         {
             if (objString.Contains("<BaseA>"))
             {
@@ -89,6 +93,7 @@ internal class SpearHooks
             {
                 int.TryParse(array[array.Length - 1], System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out copperSpear.oxidization);
             }
+            Log.LogMessage("CopperSpearAbstract created from string: " + copperSpear.ToString());
             return copperSpear;
         }
         return obj;
@@ -107,9 +112,11 @@ internal class SpearHooks
                 {
                     for (int i = 0; i < absRoom.entities.Count; i++)
                     {
+                        Log.LogMessage("object in room: " + absRoom.entities[i].ToString());
                         if (absRoom.entities[i] == self)
                         {
                             absRoom.entities[i] = abstractSpear;
+                            Log.LogMessage("torch spear!!!!!");
                             break;
                         }
                     }
@@ -118,7 +125,7 @@ internal class SpearHooks
             self.realizedObject = new TorchSpear(abstractSpear, self.world);
             return;
         }
-        else if (self?.type == AbstractObjectType.CopperSpear)
+        if (self.type == AbstractObjectType.CopperSpear)
         {
             if (self.realizedObject != null) return;
             if (self is not CopperSpearAbstract abstractSpear)
@@ -147,7 +154,7 @@ internal class SpearHooks
     {
         for (int i = 0; i < self.room.abstractRoom.entities.Count; i++)
         {
-            if (self.room.abstractRoom.entities[i] is CopperSpearAbstract tSpearAbs)
+            if (self.room.abstractRoom.entities[i] is TorchSpearAbstract tSpearAbs)
             {
                 (tSpearAbs.realizedObject as TorchSpear).Extinguish(false);
                 Plugin.Log.LogMessage("Extinguishing in shelter!");
@@ -199,7 +206,7 @@ internal class SpearHooks
         {
             if (AbstractCreatureCWT.TryGetData(fSprite.abstractCreature, out var spriteData2) && spriteData2.electric && CreatureCWT.TryGetData(fSprite, out var spriteData3))
             {
-                spriteData3.zapCooldown = 200;
+                spriteData3.zapCooldown = UnityEngine.Random.Range(120, 240);
                 Log.LogMessage("set cooldown for fire sprite");
                 if (RegionCWT.TryGetCustomRegionParams(self.room.abstractRoom.world.region, out var customRegionParams))
                 {
@@ -368,6 +375,62 @@ internal class SpearHooks
                 }
 
             }
+        }
+    }
+    private static IconSymbol.IconSymbolData? ItemSymbol_SymbolDataFromItem(On.ItemSymbol.orig_SymbolDataFromItem orig, AbstractPhysicalObject item)
+    {
+        IconSymbol.IconSymbolData? value = orig(item);
+        int intData = value.Value.intData;
+        if (item is TorchSpearAbstract tSpear)
+        {
+            intData = tSpear.isLit ? 0 : 1;
+        }
+        if (item is CopperSpearAbstract cSpear)
+        {
+            intData = cSpear.oxidization;
+        }
+        IconSymbol.IconSymbolData newValue = new IconSymbol.IconSymbolData(value.Value.critType, value.Value.itemType, intData);
+        return newValue;
+    }
+    private static HUD.Map.ShelterMarker.ItemInShelterMarker.ItemInShelterData? ItemInShelterData_DataFromAbstractPhysical(On.HUD.Map.ShelterMarker.ItemInShelterMarker.ItemInShelterData.orig_DataFromAbstractPhysical orig, AbstractPhysicalObject obj)
+    {
+        if (obj.destroyOnAbstraction)
+        {
+            return null;
+        }
+        IconSymbol.IconSymbolData? value = ItemSymbol.SymbolDataFromItem(obj);
+        if (value != null)
+        {
+            int intData = value.Value.intData;
+            if (obj is TorchSpearAbstract tSpear)
+            {
+                intData = tSpear.isLit ? 0 : 1;
+                IconSymbol.IconSymbolData newValue = new(value.Value.critType, value.Value.itemType, intData);
+                return new HUD.Map.ShelterMarker.ItemInShelterMarker.ItemInShelterData?(new HUD.Map.ShelterMarker.ItemInShelterMarker.ItemInShelterData(newValue, obj.ID, 0));
+            }
+            if (obj is CopperSpearAbstract cSpear)
+            {
+                intData = cSpear.oxidization;
+                IconSymbol.IconSymbolData newValue = new(value.Value.critType, value.Value.itemType, intData);
+                return new HUD.Map.ShelterMarker.ItemInShelterMarker.ItemInShelterData?(new HUD.Map.ShelterMarker.ItemInShelterMarker.ItemInShelterData(newValue, obj.ID, 0));
+            }
+        }
+        return orig(obj);
+    }
+
+    private static void ItemInShelterMarker_Draw(On.HUD.Map.ShelterMarker.ItemInShelterMarker.orig_Draw orig, HUD.Map.ShelterMarker.ItemInShelterMarker self, float shelterFade, Vector2 shelterScreenPos, float timeStacker, float sinAdd)
+    {
+        orig(self, shelterFade, shelterScreenPos, timeStacker, sinAdd);
+        Plugin.Log.LogMessage(self.data.symbolData.itemType + " " + self.data.symbolData.intData);
+        
+        if (self.data.symbolData.itemType == AbstractObjectType.TorchSpear && self.data.symbolData.intData == 1)
+        {
+            self.symbol.symbolSprite.color = new(0.5f, 0.5f, 0.5f);
+            Log.LogMessage("changed color");
+        }
+        if (self.data.symbolData.itemType == AbstractObjectType.CopperSpear && self.data.symbolData.intData > 0)
+        {
+            Color.Lerp(new(0.72f, 0.45f, 0.2f), new(0.29f, 0.66f, 0.58f), self.data.symbolData.intData / 5f);
         }
     }
 

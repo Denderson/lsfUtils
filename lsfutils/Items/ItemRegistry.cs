@@ -228,7 +228,7 @@ public static class ItemRegistry
         var entry = new ItemRegistryEntry(AbstractObjectType.TorchSpear)
         {
             iconSprite = "Symbol_FireSpear",
-            iconColor = new Color(0.5f, 0.5f, 0.5f),
+            iconColor = new Color(1f, 0.4f, 0.1f),
             unlockID = SandboxUnlockID.TorchSpear,
 
             Ctor = (world, pos, id) => new TorchSpearAbstract(world, pos, id),
